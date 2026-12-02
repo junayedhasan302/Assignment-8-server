@@ -74,18 +74,11 @@ app.get("/events/:id", async (req, res) => {
   }
 });
 
-// POST New Event
-app.post("/events", async (req, res) => {
+// POST New Event (Protected)
+app.post("/events", verifyToken, async (req, res) => {
   try {
-    const {
-      title,
-      description,
-      category,
-      thumbnail,
-      location,
-      date,
-      creatorEmail,
-    } = req.body;
+    const { title, description, category, thumbnail, location, date } =
+      req.body;
 
     if (
       !title ||
@@ -93,8 +86,7 @@ app.post("/events", async (req, res) => {
       !category ||
       !thumbnail ||
       !location ||
-      !date ||
-      !creatorEmail
+      !date
     ) {
       return res.status(400).send({
         message: "All fields are required",
@@ -108,7 +100,7 @@ app.post("/events", async (req, res) => {
       thumbnail,
       location,
       date,
-      creatorEmail,
+      creatorEmail: req.user.email,
     };
 
     const result = await eventsCollection.insertOne(newEvent);
@@ -119,12 +111,14 @@ app.post("/events", async (req, res) => {
     });
   } catch (error) {
     console.error("Failed to create event:", error);
-    res.status(500).send({ message: "Failed to create event" });
+    res.status(500).send({
+      message: "Failed to create event",
+    });
   }
 });
 
-// UPDATE Event
-app.put("/events/:id", async (req, res) => {
+// UPDATE Event (Protected - Owner Only)
+app.put("/events/:id", verifyToken, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -156,12 +150,17 @@ app.put("/events/:id", async (req, res) => {
     }
 
     const result = await eventsCollection.updateOne(
-      { _id: new ObjectId(id) },
+      {
+        _id: new ObjectId(id),
+        creatorEmail: req.user.email,
+      },
       { $set: updatedEvent },
     );
 
     if (result.matchedCount === 0) {
-      return res.status(404).send({ message: "Event Not Found" });
+      return res.status(404).send({
+        message: "Event Not Found or You Are Not the Owner",
+      });
     }
 
     res.send({ message: "Event Updated Successfully!" });
@@ -171,8 +170,8 @@ app.put("/events/:id", async (req, res) => {
   }
 });
 
-// DELETE Event
-app.delete("/events/:id", async (req, res) => {
+// DELETE Event (Protected - Owner Only)
+app.delete("/events/:id", verifyToken, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -182,10 +181,13 @@ app.delete("/events/:id", async (req, res) => {
 
     const result = await eventsCollection.deleteOne({
       _id: new ObjectId(id),
+      creatorEmail: req.user.email,
     });
 
     if (result.deletedCount === 0) {
-      return res.status(404).send({ message: "Event Not Found" });
+      return res.status(404).send({
+        message: "Event Not Found or You Are Not the Owner",
+      });
     }
 
     res.send({ message: "Event Deleted Successfully!" });
