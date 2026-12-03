@@ -43,6 +43,15 @@ export const auth = betterAuth({
 
   ...(socialProviders ? { socialProviders } : {}),
 
+  // Email verification off thakay same email er Google account link allow kora
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+      requireLocalEmailVerified: false,
+    },
+  },
+
   ...(isHttpsProduction
     ? {
         advanced: {
