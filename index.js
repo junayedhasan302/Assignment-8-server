@@ -10,6 +10,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 const eventsCollection = db.collection("events");
+const newsletterCollection = db.collection("newsletter_subscribers");
 
 // ======== HELPER FUNCTIONS ========
 
@@ -554,6 +555,51 @@ app.delete("/events/:id", verifyToken, async (req, res) => {
   }
 });
 
+// ======== NEWSLETTER SUBSCRIPTION ========
+
+app.post("/newsletter/subscribe", async (req, res) => {
+  try {
+    const rawEmail = req.body?.email;
+
+    if (typeof rawEmail !== "string" || !rawEmail.trim()) {
+      return res.status(400).send({
+        message: "Email address is required.",
+      });
+    }
+
+    const email = rawEmail.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(email)) {
+      return res.status(400).send({
+        message: "Please enter a valid email address.",
+      });
+    }
+
+    // Duplicate email subscription check kora
+    const existing = await newsletterCollection.findOne({ email });
+    if (existing) {
+      return res.status(409).send({
+        message: "You are already subscribed to Pashe Daran updates.",
+      });
+    }
+
+    await newsletterCollection.insertOne({
+      email,
+      subscribedAt: new Date().toISOString(),
+    });
+
+    res.status(201).send({
+      message: "Subscribed successfully! Thank you for staying connected.",
+    });
+  } catch (error) {
+    console.error("Newsletter subscription failed:", error);
+    res.status(500).send({
+      message: "Failed to subscribe. Please try again later.",
+    });
+  }
+});
+
 // ======== START SERVER ========
 
 async function startServer() {
@@ -564,6 +610,7 @@ async function startServer() {
     await eventsCollection.createIndex({ date: 1 });
     await eventsCollection.createIndex({ creatorEmail: 1, date: 1 });
     await eventsCollection.createIndex({ joinedUsers: 1, date: 1 });
+    await newsletterCollection.createIndex({ email: 1 }, { unique: true });
 
     console.log("MongoDB Connected Successfully!");
 
