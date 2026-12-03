@@ -16,6 +16,7 @@ const newsletterCollection = db.collection("newsletter_subscribers");
 
 // Bangladesh timezone theke ajker date ber kora
 function getTodayDate() {
+  // YYYY-MM-DD parts niye local timezone mismatch atkano
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Dhaka",
     year: "numeric",
@@ -46,6 +47,7 @@ function isValidFutureDate(date) {
 
   const parsedDate = new Date(Date.UTC(year, month - 1, day));
 
+  // Feb 30 er moto fake date rollover dhora
   const isRealDate =
     parsedDate.getUTCFullYear() === year &&
     parsedDate.getUTCMonth() === month - 1 &&
@@ -69,7 +71,7 @@ function isValidImageURL(url) {
   }
 }
 
-// Validate event fields
+// Shudhu allowed fields niye client spoofing atkano
 function validateEventData(data, required = false) {
   const allowedFields = [
     "title",
@@ -282,6 +284,7 @@ app.post("/events/:id/join", verifyToken, async (req, res) => {
       });
     }
 
+    // $addToSet diye ekbar-e duplicate join atkano
     const result = await eventsCollection.updateOne(
       {
         _id: new ObjectId(id),
@@ -373,6 +376,7 @@ app.delete("/events/:id/join", verifyToken, async (req, res) => {
       });
     }
 
+    // $pull diye joinedUsers array theke email sorano
     const result = await eventsCollection.updateOne(
       {
         _id: new ObjectId(id),
