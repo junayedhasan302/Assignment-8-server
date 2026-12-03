@@ -14,7 +14,7 @@ const newsletterCollection = db.collection("newsletter_subscribers");
 
 // ======== HELPER FUNCTIONS ========
 
-// Get today's date in Bangladesh timezone
+// Bangladesh timezone theke ajker date ber kora
 function getTodayDate() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Dhaka",
@@ -32,7 +32,7 @@ function getTodayDate() {
   return `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
 }
 
-// Validate YYYY-MM-DD and ensure the date is in the future
+// Real calendar ar future date verify kora
 function isValidFutureDate(date) {
   if (typeof date !== "string") return false;
 
@@ -275,6 +275,7 @@ app.post("/events/:id/join", verifyToken, async (req, res) => {
       });
     }
 
+    // Creator nijeri event e join korte parbena
     if (event.creatorEmail === userEmail) {
       return res.status(403).send({
         message: "You cannot join your own event.",
@@ -365,6 +366,7 @@ app.delete("/events/:id/join", verifyToken, async (req, res) => {
       });
     }
 
+    // Creator nijeri event e join korte parbena
     if (event.creatorEmail === userEmail) {
       return res.status(403).send({
         message: "You cannot leave your own event.",
