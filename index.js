@@ -4,10 +4,13 @@ import { auth } from "./auth.js";
 import express from "express";
 import cors from "cors";
 import { ObjectId } from "mongodb";
-import client, { db } from "./db.js";
+import client, { connectToDatabase, db } from "./db.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Vercel reverse proxy er piche HTTPS header trust kora
+app.set("trust proxy", 1);
 
 const eventsCollection = db.collection("events");
 const newsletterCollection = db.collection("newsletter_subscribers");
@@ -144,6 +147,19 @@ app.use(
     credentials: true,
   }),
 );
+
+// Route execute howar age MongoDB connection ensure kora
+app.use(async (req, res, next) => {
+  try {
+    await connectToDatabase();
+    next();
+  } catch (error) {
+    console.error("Database connection error:", error);
+    res.status(500).send({
+      message: "Database connection failed",
+    });
+  }
+});
 
 // Better Auth Handler
 app.all("/api/auth/*splat", toNodeHandler(auth));
@@ -610,13 +626,7 @@ app.post("/newsletter/subscribe", async (req, res) => {
 
 async function startServer() {
   try {
-    await client.connect();
-
-    // Query fast korar jonno MongoDB index
-    await eventsCollection.createIndex({ date: 1 });
-    await eventsCollection.createIndex({ creatorEmail: 1, date: 1 });
-    await eventsCollection.createIndex({ joinedUsers: 1, date: 1 });
-    await newsletterCollection.createIndex({ email: 1 }, { unique: true });
+    await connectToDatabase();
 
     console.log("MongoDB Connected Successfully!");
 
@@ -628,4 +638,9 @@ async function startServer() {
   }
 }
 
-startServer();
+// Local dev e listen korbe, Vercel e serverless export hobe
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;
