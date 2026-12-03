@@ -1,6 +1,8 @@
 
 import "dotenv/config";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+
+// Public key diye JWT verify korar endpoint
 const JWKS = createRemoteJWKSet(
   new URL(`${process.env.BETTER_AUTH_URL}/api/auth/jwks`),
 );
@@ -17,6 +19,7 @@ export const verifyToken = async (req, res, next) => {
 
     const token = authHeader.split(" ")[1];
 
+    // Signature, issuer ar audience ekhane check hoy
     const { payload } = await jwtVerify(token, JWKS, {
       issuer: process.env.BETTER_AUTH_URL,
       audience: process.env.BETTER_AUTH_URL,
